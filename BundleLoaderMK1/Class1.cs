@@ -117,7 +117,7 @@ public class BundleLoader
         }
 
         foreach (Assembly asm in assemblies)
-            //effectively, foreach runs the code automatically for everything considered an assembly.
+        //effectively, foreach runs the code automatically for everything considered an assembly.
         {
             try
             {
@@ -134,21 +134,58 @@ public class BundleLoader
                     continue;
                     //if it starts with assets- and is not empty, continue. More specifically, skip to the next area outside of this bracket below by one, skipping else{}.
                 }
-              /*  else
+                /*  else
+                  {
+                      if (asmName == null)
+                      {
+                          logger.LogInfo("Assembly is unnamed, skipping. | " + asmName);
+                      }
+                      else
+                      {
+                          logger.LogInfo("Assembly does not start with \'assets-\' or is otherwise invalid. | " + asmName);
+                      }
+
+                  }*/ //TODO make this work, i structured it wrong so i think it needs to be its own if block under the upper if block but not firing when successful, only when failing.
+                      //TODO  maybe i do an if/elseif around the time of the first logger (checking asmname) explicitly for logging. For now, it can just be commented out.
+                logger.LogInfo("Reading assembly | " + asmName);
+                string[] resources =
+                    asm.GetManifestResourceNames();
+                //checks the assembly for its resources
+
+                foreach (string resource in resources)
                 {
-                    if (asmName == null)
+                    logger.LogInfo("Found bundle | " + resource);
+                    if (!resource.EndsWith(
+                        ".bundle", StringComparison.OrdinalIgnoreCase))
+                    //makes sure it ends with .bundle or .BuNdLe or .BUndLE or .BUNDLE
+
                     {
-                        logger.LogInfo("Assembly is unnamed, skipping. | " + asmName);
-                    }
-                    else
-                    {
-                        logger.LogInfo("Assembly does not start with \'assets-\' or is otherwise invalid. | " + asmName);
+                        continue;
                     }
 
-                }*/ //TODO make this work, i structured it wrong so i think it needs to be its own if block under the upper if block but not firing when successful, only when failing.
-                //TODO  maybe i do an if/elseif around the time of the first logger (checking asmname) explicitly for logging. For now, it can just be commented out.
-                logger.LogInfo("Reading assembly | " + asmName);
+                    using (Stream stream =
+                        asm.GetManifestResourceStream(resource))
+                    //reads the file
+                    {
+                        if (stream == null)
+                            continue;
+                        //if the stream is null, skip
+
+                        byte[] buffer =
+                            new byte[stream.Length];
+                        //TODO crash-prone, fix soon. effectively if a file is too big, it will crash the game, which is bad if anyone ever makes a total overhaul mod. Then again, such a file would have to be as large as the game itself.
+
+                        stream.Read(buffer, 0, buffer.Length);
+
+                        LoadBundle(buffer, logger);
+                        //calls LoadBundle from earlier
+                    }
+                }
+            }
+            catch (Exception ex)
+                {
+                logger.LogWarning("Failed to scan assembly | " + asm.FullName + " | " + ex.Message);
+                }
             }
         }
-    }
 }
