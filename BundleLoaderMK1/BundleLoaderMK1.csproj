@@ -2,6 +2,7 @@
 
   <PropertyGroup>
     <TargetFramework>netstandard2.1</TargetFramework>
+	<OutputType>Library</OutputType>
     <Nullable>enable</Nullable>
   </PropertyGroup>
 	<ItemGroup>
@@ -21,5 +22,4 @@
 			<HintPath>D:\Program Files (x86)\APPS\Steam\steamapps\common\Nuclear Option\NuclearOption_Data\Managed\UnityEngine.AssetBundleModule.dll</HintPath>
 		</Reference>
 	</ItemGroup>
-
 </Project>
