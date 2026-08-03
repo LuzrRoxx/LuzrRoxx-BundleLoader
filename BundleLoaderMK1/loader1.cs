@@ -14,7 +14,7 @@ namespace BundleLoader
     
     //versioning goes like major release (starting with 0), minor release (feature updates) and then fixes. Fixes just eternally ticks up. If you make an utterly minor change, add a letter at the end but don't change the number. Remove the letter if ticking up.
     //update to the above, the letter is now the fourth number. Also ticked up fourth number because minor-minor fix.
-    [BepInPlugin("com.luzrroxx.bundleloader", "BundleLoader", "0.2.1.2")]
+    [BepInPlugin("com.luzrroxx.bundleloader", "BundleLoader", "0.2.2.0")] //tick up if your code works
     public class BundleLoader : BaseUnityPlugin
     {
         public readonly Dictionary<string, UnityEngine.Object> Loaded =
@@ -42,19 +42,9 @@ namespace BundleLoader
             Logger.LogInfo("BundleLoader started successfully.");
         }
 
-        [HarmonyPatch(typeof(Chainloader), nameof(Chainloader.Start))]
-        public class ChainloaderStartPatch
+        public void Start()
         {
-            static void Postfix()
-            {
-                var plugin = (BundleLoader)BepInEx.Bootstrap.Chainloader.PluginInfos
-                    //whenever Chainloader.Start finishes executing, do things
-                    .Values
-                    .First(p => p.Instance is BundleLoader)
-                    .Instance;
-                //run ScanPlugins
-                plugin.ScanPlugins(plugin.Logger);
-            }
+            ScanPlugins(Logger);
         }
         //C# is space-insensitive, meaning so long as a bracket has a start and an end it will find its end regardless of how many spaces there are.
         public IEnumerable<T> GetAll<T>()
