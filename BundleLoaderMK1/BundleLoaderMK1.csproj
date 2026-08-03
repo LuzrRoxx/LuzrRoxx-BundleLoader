@@ -21,5 +21,9 @@
 		<Reference Include="UnityEngine.AssetBundleModule">
 			<HintPath>D:\Program Files (x86)\APPS\Steam\steamapps\common\Nuclear Option\NuclearOption_Data\Managed\UnityEngine.AssetBundleModule.dll</HintPath>
 		</Reference>
+
+		<Reference Include="0Harmony">
+			<HintPath>D:\Program Files (x86)\APPS\Steam\steamapps\common\Nuclear Option\BepInEx\core\0Harmony.dll</HintPath>
+		</Reference>
 	</ItemGroup>
 </Project>

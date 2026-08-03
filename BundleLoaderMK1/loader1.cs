@@ -1,15 +1,18 @@
-﻿using BepInEx.Logging;
-using BepInEx;
+﻿using BepInEx;
+using BepInEx.Bootstrap;
+using BepInEx.Logging;
+using HarmonyLib;
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Reflection;
 using UnityEngine;
 
 namespace BundleLoader
 {
-    //versioning goes like major release (starting with 0), minor release (feature updates) and then fixes.
-    [BepInPlugin("com.luzrroxx.bundleloader", "BundleLoader", "0.1.1b")]
+    //versioning goes like major release (starting with 0), minor release (feature updates) and then fixes. Fixes just eternally ticks up. If you make an utterly minor change, add a letter at the end but don't change the number. Remove the letter if ticking up.
+    [BepInPlugin("com.luzrroxx.bundleloader", "BundleLoader", "0.2.1b")]
     public class BundleLoader : BaseUnityPlugin
     {
         public readonly Dictionary<string, UnityEngine.Object> Loaded =
@@ -32,8 +35,24 @@ namespace BundleLoader
         }
         public void Awake()
         {
-            ScanPlugins(Logger);
-            Logger.LogInfo("BundleLoader successfully started.");
+            Harmony harmony = new Harmony("com.luzrroxx.bundleloader");
+            harmony.PatchAll();
+            Logger.LogInfo("BundleLoader started successfully.");
+        }
+
+        [HarmonyPatch(typeof(Chainloader), nameof(Chainloader.Start))]
+        public class ChainloaderStartPatch
+        {
+            static void Postfix()
+            {
+                var plugin = (BundleLoader)BepInEx.Bootstrap.Chainloader.PluginInfos
+                    //whenever Chainloader.Start finishes executing, do things
+                    .Values
+                    .First(p => p.Instance is BundleLoader)
+                    .Instance;
+                //run ScanPlugins
+                plugin.ScanPlugins(plugin.Logger);
+            }
         }
         //C# is space-insensitive, meaning so long as a bracket has a start and an end it will find its end regardless of how many spaces there are.
         public IEnumerable<T> GetAll<T>()
@@ -140,7 +159,7 @@ namespace BundleLoader
                         !asmName.StartsWith("assets-", StringComparison.OrdinalIgnoreCase))
                     //make sure it starts with "assets-"
                     {
-                        logger.LogInfo("Assembly is valid! | " + asmName);
+                        logger.LogInfo("Skipped | " + asmName);
                         continue;
                         //if it starts with assets- and is not empty, continue. More specifically, skip to the next area outside of this bracket below by one, skipping else{}.
                     }
