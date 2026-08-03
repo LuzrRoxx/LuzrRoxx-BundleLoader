@@ -9,7 +9,7 @@ using UnityEngine;
 namespace BundleLoader
 {
     //versioning goes like major release (starting with 0), minor release (feature updates) and then fixes.
-    [BepInPlugin("com.luzrroxx.bundleloader", "BundleLoader", "0.1.1")]
+    [BepInPlugin("com.luzrroxx.bundleloader", "BundleLoader", "0.1.1b")]
     public class BundleLoader : BaseUnityPlugin
     {
         public readonly Dictionary<string, UnityEngine.Object> Loaded =
@@ -29,6 +29,11 @@ namespace BundleLoader
         {
             get { return Loaded.Count; }
             //Returns how many things are under "Loaded"
+        }
+        public void Awake()
+        {
+            ScanPlugins(Logger);
+            Logger.LogInfo("BundleLoader successfully started.");
         }
         //C# is space-insensitive, meaning so long as a bracket has a start and an end it will find its end regardless of how many spaces there are.
         public IEnumerable<T> GetAll<T>()
