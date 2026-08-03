@@ -11,8 +11,10 @@ using UnityEngine;
 
 namespace BundleLoader
 {
+    
     //versioning goes like major release (starting with 0), minor release (feature updates) and then fixes. Fixes just eternally ticks up. If you make an utterly minor change, add a letter at the end but don't change the number. Remove the letter if ticking up.
-    [BepInPlugin("com.luzrroxx.bundleloader", "BundleLoader", "0.2.1b")]
+    //update to the above, the letter is now the fourth number. Also ticked up fourth number because minor-minor fix.
+    [BepInPlugin("com.luzrroxx.bundleloader", "BundleLoader", "0.2.1.2")]
     public class BundleLoader : BaseUnityPlugin
     {
         public readonly Dictionary<string, UnityEngine.Object> Loaded =
