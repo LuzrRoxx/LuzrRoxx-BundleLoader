@@ -1,6 +1,7 @@
 ﻿using BepInEx;
 using BepInEx.Bootstrap;
 using BepInEx.Logging;
+using Blueprinter;
 using HarmonyLib;
 using System;
 using System.Collections.Generic;
@@ -14,9 +15,12 @@ namespace BundleLoader
     
     //versioning goes like major release (starting with 0), minor release (feature updates) and then fixes. Fixes just eternally ticks up. If you make an utterly minor change, add a letter at the end but don't change the number. Remove the letter if ticking up.
     //update to the above, the letter is now the fourth number. Also ticked up fourth number because minor-minor fix.
-    [BepInPlugin("com.luzrroxx.bundleloader", "BundleLoader", "0.2.2.0")] //tick up if your code works
+    [BepInPlugin("com.luzrroxx.bundleloader", "BundleLoader", "0.3.0.0")] //tick up if your code works
     public class BundleLoader : BaseUnityPlugin
     {
+
+        public static BundleLoader Instance;
+        public static ManualLogSource Log;
         public readonly Dictionary<string, UnityEngine.Object> Loaded =
             new Dictionary<string, UnityEngine.Object>();
         //! VAR, notice Dictionary and string.
@@ -25,6 +29,8 @@ namespace BundleLoader
         //I find it weird how, in comparison to GScript, variables and classes are created using such similar typing. I will mark what is a class and what is a variable with //CLASS or //VAR or //METHOD
         public readonly List<AssetBundle> Bundles =
             new List<AssetBundle>();
+        private readonly Dictionary<string, LoadedBundle> _bundlesByName =
+    new Dictionary<string, LoadedBundle>();
         //! VAR, notice List.
         //Creates a strongly-typed (strict, no string "5" + int 3 here) list called Bundles, only contains the assetbundles.
         //Effectively, this keeps the whole thing in memory
@@ -35,11 +41,15 @@ namespace BundleLoader
             get { return Loaded.Count; }
             //Returns how many things are under "Loaded"
         }
+
+        
         public void Awake()
         {
+            Instance = this;
             Harmony harmony = new Harmony("com.luzrroxx.bundleloader");
             harmony.PatchAll();
             Logger.LogInfo("BundleLoader started successfully.");
+            Log = Logger;
         }
 
         public void Start()
@@ -89,41 +99,114 @@ namespace BundleLoader
         //|
         //|
         //|
-        public bool LoadBundle(byte[] data, ManualLogSource logger)
+        public bool LoadBundle(byte[] data, ManualLogSource logger, string sourceId)
         {
-            AssetBundle bundle =
-                AssetBundle.LoadFromMemory(data);
-            //VVhen this succeeds, the asset is registered inside Unity.
+            AssetBundle bundle = AssetBundle.LoadFromMemory(data);
             if (bundle == null)
             {
-                logger.LogError("'AssetBundle " + data + " failed as bundle is null.");
+                logger.LogError("'AssetBundle " + sourceId + " failed as bundle is null.");
                 return false;
-                //logging
             }
+
+            if (!TryRegisterBundle(bundle, sourceId, logger))
+            {
+                bundle.Unload(false);
+                return false;
+            }
+
             Bundles.Add(bundle);
 
-            UnityEngine.Object[] assets =
-                bundle.LoadAllAssets();
-            //loads everything out of a bundle
+            UnityEngine.Object[] assets = bundle.LoadAllAssets();
 
             foreach (UnityEngine.Object asset in assets)
             {
-                string key =
-                    asset.GetType().Name +
-                    "-" +
-                    asset.name;
-                //Creates a unique key string using the asset type and name, so say, mig15 is a gameobject, this makes GameObject-MiG15
+                string key = asset.GetType().Name + "-" + asset.name;
                 if (Loaded.ContainsKey(key))
                 {
                     logger.LogWarning("Duplicate asset skipped, consider renaming your asset | " + key);
                     continue;
                 }
                 Loaded.Add(key, asset);
-                //adds the asset to the game
-
                 logger.LogInfo("Loaded asset | " + key);
             }
             return true;
+        }
+
+        private bool TryRegisterBundle(AssetBundle bundle, string sourceId, ManualLogSource logger)
+        {
+            bool flag2;
+            try
+            {
+                TextAsset textAsset = bundle.LoadAsset<TextAsset>("patch_manifest");
+                bool flag = textAsset == null;
+                if (flag)
+                {
+                    logger.LogWarning("BundleRegistry: Bundle '" + sourceId + "' has no 'patch_manifest', skipping.");
+                    flag2 = false;
+                }
+                else
+                {
+                    PatchManifest patchManifest = JsonUtilities.Deserialize<PatchManifest>(textAsset.text);
+                    bool flag3 = patchManifest == null || string.IsNullOrEmpty(patchManifest.modName);
+                    if (flag3)
+                    {
+                        logger.LogWarning("BundleRegistry: Bundle '" + sourceId + "' has invalid manifest, skipping.");
+                        flag2 = false;
+                    }
+                    else
+                    {
+                        Version version = SafeParseVersion(patchManifest.modVersion);
+                        LoadedBundle loadedBundle;
+                        bool flag4 = _bundlesByName.TryGetValue(patchManifest.modName, out loadedBundle);
+                        if (flag4)
+                        {
+                            Version version2 = SafeParseVersion(loadedBundle.bundleVersion);
+                            bool flag5 = version <= version2;
+                            if (flag5)
+                            {
+                                logger.LogDebug(string.Concat(new string[] { "BundleRegistry: Skipping '", sourceId, "' (v ", patchManifest.modVersion, ") because we already have '", loadedBundle.filePath, "' (v ", loadedBundle.bundleVersion, ")" }));
+                                return false;
+                            }
+                            logger.LogDebug(string.Concat(new string[] { "BundleRegistry: Replacing '", loadedBundle.filePath, "' (v ", loadedBundle.bundleVersion, ") with newer '", sourceId, "' (v ", patchManifest.modVersion, ")" }));
+                            loadedBundle.AssetBundle.Unload(true);
+                            _bundlesByName.Remove(patchManifest.modName);
+                        }
+                        LoadedBundle loadedBundle2 = new LoadedBundle
+                        {
+                            bundleName = patchManifest.modName,
+                            bundleVersion = patchManifest.modVersion,
+                            filePath = sourceId,
+                            AssetBundle = bundle,
+                            Manifest = patchManifest
+                        };
+                        _bundlesByName.Add(patchManifest.modName, loadedBundle2);
+                        logger.LogDebug(string.Concat(new string[] { "BundleRegistry: Registered bundle '", patchManifest.modName, "' from '", sourceId, "' (v ", patchManifest.modVersion, ")" }));
+                        flag2 = true;
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                logger.LogError(string.Format("BundleRegistry: Exception while loading '{0}': {1}", sourceId, ex));
+                flag2 = false;
+            }
+            return flag2;
+        }
+
+        private static Version SafeParseVersion(string s)
+        {
+            Version version;
+            bool flag = Version.TryParse(s, out version);
+            Version version2;
+            if (flag)
+            {
+                version2 = version;
+            }
+            else
+            {
+                version2 = new Version(0, 0, 0, 0);
+            }
+            return version2;
         }
         public void ScanPlugins(ManualLogSource logger)
         {
@@ -198,7 +281,7 @@ namespace BundleLoader
 
                             stream.Read(buffer, 0, buffer.Length);
 
-                            LoadBundle(buffer, logger);
+                            LoadBundle(buffer, logger, resource);
                             //calls LoadBundle from earlier
                         }
                     }
@@ -211,3 +294,4 @@ namespace BundleLoader
         }
     }
 }
+//so tldr, i need to merge blueprinter's TryRegisterBundle into ScanPlugins and LoadBundle.
