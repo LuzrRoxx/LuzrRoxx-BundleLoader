@@ -58,7 +58,7 @@ namespace Blueprinter
             return flag2;
         }
 
-        public void Provide(ProvideHandle handle, ManualLogSource logger)
+        public void Provide(ProvideHandle handle)
         {
             BundleAddressableLocation bundleAddressableLocation = handle.Location as BundleAddressableLocation;
             bool flag = bundleAddressableLocation == null;

@@ -67,7 +67,6 @@ namespace Blueprinter
                         bool flag4 = @object == null;
                         if (flag4)
                         {
-                            logger.LogInfo;
                             string[] array = new string[7];
                             array[0] = "Addressables: bundle '";
                             array[1] = bundle.bundleName;

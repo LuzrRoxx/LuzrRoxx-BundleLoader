@@ -12,10 +12,10 @@ namespace Blueprinter
             ResourcesAssetResolver._baseCache.Clear();
         }
 
-        public static Object ResolveGameAsset(LocationRef location)
+        public static UnityEngine.Object ResolveGameAsset(LocationRef location)
         {
             bool flag = location == null;
-            Object @object;
+            UnityEngine.Object @object;
             if (flag)
             {
                 @object = null;
@@ -34,7 +34,7 @@ namespace Blueprinter
                 }
                 else
                 {
-                    Object object2 = ResourcesAssetResolver.ResolveGameAsset(location.asset);
+                    UnityEngine.Object object2 = ResourcesAssetResolver.ResolveGameAsset(location.asset);
                     bool flag3 = object2 == null;
                     if (flag3)
                     {
@@ -57,10 +57,10 @@ namespace Blueprinter
             return @object;
         }
 
-        public static Object ResolveGameAsset(AssetRef assetRef)
+        public static UnityEngine.Object ResolveGameAsset(AssetRef assetRef)
         {
             bool flag = assetRef == null;
-            Object @object;
+            UnityEngine.Object @object;
             if (flag)
             {
                 @object = null;
@@ -93,7 +93,7 @@ namespace Blueprinter
                     }
                     else
                     {
-                        Object object2;
+                        UnityEngine.Object object2;
                         bool flag4 = ResourcesAssetResolver._baseCache.TryGetValue(new ValueTuple<Type, string>(type, text), out object2);
                         if (flag4)
                         {
@@ -101,9 +101,9 @@ namespace Blueprinter
                         }
                         else
                         {
-                            Object[] array = Resources.FindObjectsOfTypeAll(type);
-                            Object object3 = null;
-                            foreach (Object object4 in array)
+                            UnityEngine.Object[] array = Resources.FindObjectsOfTypeAll(type);
+                            UnityEngine.Object object3 = null;
+                            foreach (UnityEngine.Object object4 in array)
                             {
                                 bool flag5 = object4 == null;
                                 if (!flag5)
@@ -166,10 +166,10 @@ namespace Blueprinter
             return @object;
         }
 
-        public static Object ResolveBundleAsset(LoadedBundle bundle, AssetRef targetRef)
+        public static UnityEngine.Object ResolveBundleAsset(LoadedBundle bundle, AssetRef targetRef)
         {
             bool flag = bundle == null || bundle.AssetBundle == null || targetRef == null;
-            Object @object;
+            UnityEngine.Object @object;
             if (flag)
             {
                 @object = null;
@@ -193,7 +193,7 @@ namespace Blueprinter
                     try
                     {
                         ValueTuple<AssetBundle, string, Type> valueTuple = new ValueTuple<AssetBundle, string, Type>(bundle.AssetBundle, text, type);
-                        Object object2;
+                        UnityEngine.Object object2;
                         bool flag3 = ResourcesAssetResolver._bundleAssetCache.TryGetValue(valueTuple, out object2);
                         if (flag3)
                         {
@@ -202,7 +202,7 @@ namespace Blueprinter
                         else
                         {
                             bool flag4 = type != null;
-                            Object object3;
+                            UnityEngine.Object object3;
                             if (flag4)
                             {
                                 object3 = bundle.AssetBundle.LoadAsset(text, type);
@@ -242,10 +242,10 @@ namespace Blueprinter
             return @object;
         }
 
-        public static Object ResolveBundleTargetObject(Object targetAsset, LocationRef loc)
+        public static UnityEngine.Object ResolveBundleTargetObject(UnityEngine.Object targetAsset, LocationRef loc)
         {
             bool flag = targetAsset == null || loc == null;
-            Object @object;
+            UnityEngine.Object @object;
             if (flag)
             {
                 @object = null;
@@ -365,7 +365,7 @@ namespace Blueprinter
         {
             get
             {
-                return Plugin.Log;
+                return Log;
             }
         }
 
@@ -403,7 +403,7 @@ namespace Blueprinter
             return type;
         }
 
-        private static void NormalizeBundleAssetShaders(Object asset, string bundleName, string assetKey)
+        private static void NormalizeBundleAssetShaders(UnityEngine.Object asset, string bundleName, string assetKey)
         {
             try
             {
@@ -536,7 +536,7 @@ namespace Blueprinter
                     else
                     {
                         string[] shaderKeywords = material.shaderKeywords;
-                        int rawRenderQueue = material.rawRenderQueue;
+                        int rawRenderQueue = material.renderQueue;
                         MaterialGlobalIlluminationFlags globalIlluminationFlags = material.globalIlluminationFlags;
                         bool enableInstancing = material.enableInstancing;
                         bool doubleSidedGI = material.doubleSidedGI;
@@ -558,8 +558,8 @@ namespace Blueprinter
             return flag2;
         }
 
-        private static readonly Dictionary<ValueTuple<Type, string>, Object> _baseCache = new Dictionary<ValueTuple<Type, string>, Object>();
+        private static readonly Dictionary<ValueTuple<Type, string>, UnityEngine.Object> _baseCache = new Dictionary<ValueTuple<Type, string>, UnityEngine.Object>();
 
-        private static readonly Dictionary<ValueTuple<AssetBundle, string, Type>, Object> _bundleAssetCache = new Dictionary<ValueTuple<AssetBundle, string, Type>, Object>();
+        private static readonly Dictionary<ValueTuple<AssetBundle, string, Type>, UnityEngine.Object> _bundleAssetCache = new Dictionary<ValueTuple<AssetBundle, string, Type>, UnityEngine.Object>();
     }
 }
